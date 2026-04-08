@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gatepass Details — SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <link rel="stylesheet" href="../assets/css/chatbot.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script src="../assets/js/chatbot.js"></script>
+<script>
+  guardRoute('STUDENT');
+  initPage('STUDENT', 'Gatepass Details', 'View your gatepass information');
+
+  const id = new URLSearchParams(window.location.search).get('id');
+  if (!id) { window.location.href = 'history.html'; }
+
+  async function loadDetail() {
+    const body = document.getElementById('page-body');
+    body.innerHTML = `<div class="loader"><div class="spinner"></div></div>`;
+    try {
+      const res = await GatepassAPI.detail(id);
+      const g   = res.data;
+      const isApproved = g.status === 'APPROVED';
+      const token = localStorage.getItem('access_token');
+
+      body.innerHTML = `
+        <div style="max-width:720px;">
+          <!-- Header -->
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <a href="history.html" class="btn btn-ghost btn-sm">← Back</a>
+              <span class="gp-id" style="font-size:16px;">GP-${String(g.id).padStart(4,'0')}</span>
+              ${statusBadge(g.status)}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${isApproved ? `
+                <a href="${GatepassAPI.pdfUrl(g.id)}" class="btn btn-ghost btn-sm"
+                   target="_blank" onclick="this.href=this.href.split('?')[0]+'?token='+localStorage.getItem('access_token')">
+                  📄 Download PDF
+                </a>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Main card -->
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header">
+              <div class="card-title">Gatepass Information</div>
+              <div class="card-subtitle">Submitted on ${fmtDate(g.created_at)}</div>
+            </div>
+
+            <div class="profile-grid" style="margin-bottom:20px;">
+              <div class="profile-field">
+                <div class="profile-field-label">Date</div>
+                <div class="profile-field-value">${fmtDate(g.date)}</div>
+              </div>
+              <div class="profile-field">
+                <div class="profile-field-label">Status</div>
+                <div class="profile-field-value">${statusBadge(g.status)}</div>
+              </div>
+              <div class="profile-field">
+                <div class="profile-field-label">Departure Time</div>
+                <div class="profile-field-value">${fmtTime(g.out_time)}</div>
+              </div>
+              <div class="profile-field">
+                <div class="profile-field-label">Return Time</div>
+                <div class="profile-field-value">${fmtTime(g.in_time)}</div>
+              </div>
+              <div class="profile-field">
+                <div class="profile-field-label">Emergency Contact</div>
+                <div class="profile-field-value">${g.emergency_contact}</div>
+              </div>
+              <div class="profile-field">
+                <div class="profile-field-label">QR Used</div>
+                <div class="profile-field-value">${g.is_used ? '✅ Yes' : '⭕ No'}</div>
+              </div>
+            </div>
+
+            <div class="profile-field" style="margin-bottom:${g.remarks ? '12px' : '0'};">
+              <div class="profile-field-label">Reason</div>
+              <div class="profile-field-value" style="font-size:14px;line-height:1.6;white-space:pre-wrap;">${g.reason}</div>
+            </div>
+
+            ${g.remarks ? `
+              <div class="profile-field" style="border-color:${g.status==='REJECTED'?'rgba(239,68,68,.3)':'rgba(16,185,129,.3)'};">
+                <div class="profile-field-label">Warden Remarks</div>
+                <div class="profile-field-value" style="font-size:14px;color:${g.status==='REJECTED'?'var(--status-rejected)':'var(--status-approved)'};">
+                  ${g.remarks}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- QR Code section (only if approved) -->
+          ${isApproved && g.qr_code_url ? `
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">🔲 QR Code</div>
+                <div class="card-subtitle">Show this at the security gate</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:20px;padding:16px 0;">
+                <div style="background:white;padding:20px;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.3);">
+                  <img src="${g.qr_code_url}" alt="QR Code" style="width:200px;height:200px;display:block;"/>
+                </div>
+                <p style="font-size:13px;color:var(--text-muted);text-align:center;max-width:320px;line-height:1.6;">
+                  📱 This QR code is <strong>single-use</strong>. It becomes invalid after being scanned at the gate.
+                </p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+                  <a href="${g.qr_code_url}" download="qr_gatepass_${g.id}.png" class="btn btn-ghost btn-sm">
+                    ⬇️ Download QR
+                  </a>
+                  <a href="${GatepassAPI.pdfUrl(g.id)}"
+                     class="btn btn-primary btn-sm" target="_blank"
+                     id="pdfBtn">
+                    📄 Download PDF
+                  </a>
+                </div>
+              </div>
+            </div>
+          ` : g.status === 'PENDING' ? `
+            <div class="card" style="text-align:center;padding:32px;border-color:rgba(245,158,11,.2);">
+              <div style="font-size:40px;margin-bottom:12px;">⏳</div>
+              <h3 style="color:var(--status-pending);margin-bottom:8px;">Awaiting Warden Approval</h3>
+              <p style="color:var(--text-muted);font-size:14px;">
+                Your request is under review. You'll receive an email notification once a decision is made.
+              </p>
+            </div>
+          ` : g.status === 'REJECTED' ? `
+            <div class="card" style="text-align:center;padding:32px;border-color:rgba(239,68,68,.2);">
+              <div style="font-size:40px;margin-bottom:12px;">❌</div>
+              <h3 style="color:var(--status-rejected);margin-bottom:8px;">Request Rejected</h3>
+              <p style="color:var(--text-muted);font-size:14px;">
+                Please review the warden's remarks above and submit a new request if needed.
+              </p>
+              <a href="create.html" class="btn btn-primary" style="margin-top:16px;">Submit New Request</a>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      // Fix PDF link with auth header workaround
+      const pdfBtn = document.getElementById('pdfBtn');
+      if (pdfBtn) {
+        pdfBtn.addEventListener('click', async e => {
+          e.preventDefault();
+          try {
+            const r = await api.get(`/gatepass/pdf/${g.id}/`, { responseType: 'blob' });
+            const url = URL.createObjectURL(r.data);
+            const a = document.createElement('a');
+            a.href = url; a.download = `gatepass_${g.id}.pdf`;
+            a.click();
+            URL.revokeObjectURL(url);
+          } catch(ex) {
+            Toast.error('Failed to download PDF. Try again.');
+          }
+        });
+      }
+
+    } catch (e) {
+      document.getElementById('page-body').innerHTML = `
+        <div class="card" style="text-align:center;padding:40px;">
+          <p style="color:var(--accent-red);">⚠️ ${axiosErr(e)}</p>
+          <a href="history.html" class="btn btn-primary" style="margin-top:16px;">← Go Back</a>
+        </div>`;
+    }
+  }
+
+  loadDetail();
+</script>
+</body>
+</html>

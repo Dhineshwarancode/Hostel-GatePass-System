@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gatepass History — SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <link rel="stylesheet" href="../assets/css/chatbot.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script src="../assets/js/chatbot.js"></script>
+<script>
+  guardRoute('STUDENT');
+  initPage('STUDENT', 'My Gatepasses', 'All your gatepass requests');
+
+  // Read ?status from URL
+  const urlStatus = new URLSearchParams(window.location.search).get('status') || '';
+  let activeFilter = urlStatus.toUpperCase() || 'ALL';
+
+  document.getElementById('page-body').innerHTML = `
+    <!-- Filter Bar -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;align-items:center;justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="filterBar">
+        ${['ALL','PENDING','APPROVED','REJECTED'].map(f => `
+          <button class="btn btn-ghost btn-sm filter-btn ${f === activeFilter ? 'active-filter' : ''}"
+                  data-filter="${f}">${f === 'ALL' ? '📋 All' : f === 'PENDING' ? '⏳ Pending' : f === 'APPROVED' ? '✅ Approved' : '❌ Rejected'}</button>
+        `).join('')}
+      </div>
+      <a href="create.html" class="btn btn-primary btn-sm">➕ New Request</a>
+    </div>
+
+    <div id="tableArea">
+      <div class="loader"><div class="spinner"></div></div>
+    </div>
+  `;
+
+  // Style active filter button
+  const style = document.createElement('style');
+  style.textContent = `.active-filter{background:rgba(124,58,237,.2)!important;color:var(--accent-purple-light)!important;border-color:rgba(124,58,237,.4)!important;}`;
+  document.head.appendChild(style);
+
+  async function loadHistory(filter = 'ALL') {
+    const area = document.getElementById('tableArea');
+    area.innerHTML = `<div class="loader"><div class="spinner"></div></div>`;
+    try {
+      const status = filter === 'ALL' ? null : filter;
+      const res = await GatepassAPI.history(status);
+      const list = res.data;
+
+      if (list.length === 0) {
+        area.innerHTML = `
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon">🚪</div>
+              <h3>No ${filter === 'ALL' ? '' : filter.toLowerCase()} requests</h3>
+              <p>${filter === 'ALL' ? 'Submit your first gatepass request.' : 'No requests with this status.'}</p>
+              <a href="create.html" class="btn btn-primary" style="margin-top:16px;">➕ Request Gatepass</a>
+            </div>
+          </div>`;
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">${list.length} Request${list.length !== 1 ? 's' : ''}</div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Reason</th>
+                  <th>Date</th>
+                  <th>Out</th>
+                  <th>In</th>
+                  <th>Status</th>
+                  <th>QR</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map(r => `
+                  <tr onclick="window.location='details.html?id=${r.id}'">
+                    <td><span class="gp-id">GP-${String(r.id).padStart(4,'0')}</span></td>
+                    <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.reason}</td>
+                    <td>${fmtDate(r.date)}</td>
+                    <td>${fmtTime(r.out_time)}</td>
+                    <td>${fmtTime(r.in_time)}</td>
+                    <td>${statusBadge(r.status)}</td>
+                    <td>${r.qr_code ? '✅' : '<span style="color:var(--text-muted)">—</span>'}</td>
+                    <td>
+                      <a href="details.html?id=${r.id}" class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">View</a>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    } catch (e) {
+      area.innerHTML = `<div class="card" style="text-align:center;padding:32px;"><p style="color:var(--accent-red);">⚠️ ${axiosErr(e)}</p></div>`;
+    }
+  }
+
+  // Filter button clicks
+  document.getElementById('filterBar').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active-filter'));
+    btn.classList.add('active-filter');
+    activeFilter = btn.dataset.filter;
+    loadHistory(activeFilter);
+  });
+
+  loadHistory(activeFilter);
+</script>
+</body>
+</html>

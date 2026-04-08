@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>power house</title>
+  <link rel="stylesheet" href="assets/css/global.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <style>
+    /* ── Premium Login Redesign ── */
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-primary, #030014);
+      overflow: hidden;
+      margin: 0;
+      height: 100vh;
+    }
+
+    /* ── Super Background based on Home ── */
+    .login-bg-wrapper,
+    .bg-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bg-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: scale(1.05);
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      transition: opacity 1.5s ease-in-out, transform 8s ease-out;
+    }
+
+    .bg-slide.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .bg-overlay {
+      background: var(--bg-overlay);
+      pointer-events: none;
+    }
+
+    /* Login Area */
+    .login-container {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      perspective: 1000px;
+    }
+
+    .premium-card {
+      background: var(--gradient-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(168, 85, 247, 0.2);
+      border-radius: 28px;
+      padding: 40px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transform-style: preserve-3d;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.4s ease, box-shadow 0.4s ease;
+      animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      opacity: 0;
+      transform: translateY(40px);
+    }
+
+    @keyframes slideUpFade {
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .premium-card:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 50px 100px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 40px rgba(168, 85, 247, 0.15);
+    }
+
+    /* Header */
+    .brand-header {
+      text-align: center;
+      margin-bottom: 40px;
+      transform: translateZ(40px);
+    }
+
+    .brand-icon {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin: 0 auto 16px;
+      position: relative;
+    }
+
+    .brand-icon::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      background: linear-gradient(135deg, #7c3aed, #ec4899);
+      filter: blur(15px);
+      z-index: -1;
+      opacity: 0.6;
+    }
+
+    .brand-header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+
+    .brand-header p {
+      font-size: 14px;
+      color: #a09bbf;
+      margin-top: 6px;
+    }
+
+    /* Floating Label Inputs */
+    .input-grp {
+      position: relative;
+      margin-bottom: 24px;
+      transform: translateZ(30px);
+    }
+
+    .input-grp input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 15px;
+      color: var(--text-primary);
+      font-family: inherit;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .input-grp input:focus {
+      background: rgba(124, 58, 237, 0.1);
+      border-color: #a855f7;
+      box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.15);
+    }
+
+    .input-grp label {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      color: var(--text-muted);
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      background: transparent;
+    }
+
+    .input-grp input:focus~label,
+    .input-grp input:not(:placeholder-shown)~label {
+      top: 0px;
+      font-size: 12px;
+      color: var(--accent-purple);
+      background: var(--bg-secondary);
+      padding: 0 6px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .reveal-pwd {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .reveal-pwd:hover {
+      color: var(--text-primary);
+    }
+
+    /* Awesome Button */
+    .btn-glow {
+      transform: translateZ(30px);
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #6d28d9, #ec4899);
+      color: #fff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s;
+      margin-top: 8px;
+    }
+
+    .btn-glow::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+      transition: all 0.5s;
+    }
+
+    .btn-glow:hover {
+      box-shadow: 0 10px 25px rgba(236, 72, 153, 0.4);
+      transform: translateZ(35px) translateY(-2px);
+    }
+
+    .btn-glow:hover::before {
+      left: 100%;
+    }
+
+    .btn-glow:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: translateZ(30px);
+    }
+
+
+
+    /* Custom Spinner */
+    .loader-ring {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 0.8s ease-in-out infinite;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-bg-wrapper">
+    <div class="bg-slide active" style="background-image:url('static/images/hostel/p-2.webp')"></div>
+  </div>
+  <div class="bg-overlay"></div>
+
+  <div style="position:fixed; top:20px; right:20px; z-index:100;">
+    <button class="theme-toggle" type="button" aria-label="Toggle theme"></button>
+  </div>
+
+  <div class="login-container">
+    <div class="premium-card" id="premiumCard">
+      <div class="brand-header">
+        <div class="brand-icon">🏫</div>
+        <h1>SmartHostel</h1>
+        <p>Gatepass Management</p>
+      </div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="input-grp">
+          <input type="email" id="email" placeholder=" " required />
+          <label for="email">Email Address</label>
+        </div>
+
+        <div class="input-grp">
+          <input type="password" id="password" placeholder=" " required style="padding-right: 48px;" />
+          <label for="password">Password</label>
+          <button type="button" class="reveal-pwd" id="togglePwd">
+            <svg id="eye-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg id="eye-slash-icon" style="display:none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+          </button>
+        </div>
+
+        <button type="submit" class="btn-glow" id="loginBtn">
+          <span id="loginBtnText">Authorize Access</span>
+          <span id="loginSpinner" class="loader-ring" style="display:none;"></span>
+        </button>
+      </form>
+
+
+
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script>
+    // ── 3D Tilt Effect ──
+    const card = document.getElementById('premiumCard');
+    document.addEventListener('mousemove', (e) => {
+      const xAxis = (window.innerWidth / 2 - e.pageX) / 40;
+      const yAxis = (window.innerHeight / 2 - e.pageY) / 40;
+      card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+    });
+
+    document.addEventListener('mouseleave', () => {
+      card.style.transform = `rotateY(0deg) rotateX(0deg)`;
+      card.style.transition = `transform 0.5s ease, border-color 0.4s ease, box-shadow 0.4s ease`;
+    });
+    document.addEventListener('mouseenter', () => {
+      card.style.transition = `border-color 0.4s ease, box-shadow 0.4s ease`;
+    });
+
+    // ── Redirect if already logged in ──
+    if (isLoggedIn()) {
+      const role = getRole();
+      const map = {
+        STUDENT: 'student/dashboard.html',
+        WARDEN: 'warden/dashboard.html',
+        SECURITY: 'security/dashboard.html'
+      };
+      if (role && map[role]) window.location.href = map[role];
+    }
+
+    // ── Reveal password ──
+    document.getElementById('togglePwd').addEventListener('click', function () {
+      const inp = document.getElementById('password');
+      const eye = document.getElementById('eye-icon');
+      const eyeSlash = document.getElementById('eye-slash-icon');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      if (inp.type === 'password') {
+        eye.style.display = 'block';
+        eyeSlash.style.display = 'none';
+        this.style.color = 'var(--text-muted)';
+      } else {
+        eye.style.display = 'none';
+        eyeSlash.style.display = 'block';
+        this.style.color = 'var(--text-primary)';
+      }
+    });
+
+
+
+    // ── Auth Logic ──
+    document.getElementById('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const btnText = document.getElementById('loginBtnText');
+      const spinner = document.getElementById('loginSpinner');
+
+      btn.disabled = true;
+      btnText.textContent = 'Authenticating...';
+      spinner.style.display = 'inline-block';
+
+      try {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const data = await login(email, password);
+
+        const map = {
+          STUDENT: 'student/dashboard.html',
+          WARDEN: 'warden/dashboard.html',
+          SECURITY: 'security/dashboard.html',
+        };
+
+        // Success animation on card before redirect
+        card.style.transition = 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)';
+        card.style.transform = 'translateY(-20px) scale(1.05)';
+        card.style.opacity = '0';
+
+        setTimeout(() => {
+          window.location.href = map[data.role] || 'login.html';
+        }, 400);
+
+      } catch (err) {
+        const msg = err.response?.data?.detail || 'Invalid credentials. Please try again.';
+
+        // Card shake animation
+        card.style.transition = 'none';
+        card.animate([
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-10px)' },
+          { transform: 'translateX(10px)' },
+          { transform: 'translateX(-10px)' },
+          { transform: 'translateX(10px)' },
+          { transform: 'translateX(0)' }
+        ], { duration: 400, easing: 'ease-in-out' });
+
+        // Toast msg
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast toast-error';
+        toast.innerHTML = `<span class="toast-icon">⚠️</span><span class="toast-msg">${msg}</span>`;
+        if (!document.getElementById('toast-container')) {
+          const c = document.createElement('div');
+          c.id = 'toast-container';
+          document.body.appendChild(c);
+        }
+        document.getElementById('toast-container').appendChild(toast);
+        setTimeout(() => toast.remove(), 3500);
+
+        btn.disabled = false;
+        btnText.textContent = 'Authorize Access';
+        spinner.style.display = 'none';
+      }
+    });
+
+  </script>
+</body>
+
+</html>

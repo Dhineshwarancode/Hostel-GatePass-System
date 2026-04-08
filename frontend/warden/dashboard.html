@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Warden Dashboard — SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <link rel="stylesheet" href="../assets/css/chatbot.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script src="../assets/js/chatbot.js"></script>
+<script>
+  guardRoute('WARDEN');
+  initPage('WARDEN', 'Warden Dashboard', 'Hostel management overview');
+
+  async function loadDashboard() {
+    const body = document.getElementById('page-body');
+    body.innerHTML = `<div class="loader"><div class="spinner"></div></div>`;
+    try {
+      const res = await WardenAPI.dashboard();
+      const { stats, recent_requests } = res.data;
+
+      body.innerHTML = `
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon purple">👥</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.total_students}</div>
+              <div class="stat-label">Total Students</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon cyan">📋</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.total_requests}</div>
+              <div class="stat-label">All Requests</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">⏳</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.pending}</div>
+              <div class="stat-label">Pending Review</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">✅</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.approved}</div>
+              <div class="stat-label">Approved</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon red">❌</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.rejected}</div>
+              <div class="stat-label">Rejected</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick nav -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-header"><div class="card-title">Quick Actions</div></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="requests.html" class="btn btn-primary">📋 All Requests</a>
+            <a href="requests.html?status=pending" class="btn btn-ghost">⏳ Pending (${stats.pending})</a>
+            <a href="requests.html?status=approved" class="btn btn-ghost">✅ Approved</a>
+            <a href="requests.html?status=rejected" class="btn btn-ghost">❌ Rejected</a>
+            <a href="complaints.html" class="btn btn-ghost">🛠️ View Complaints</a>
+          </div>
+        </div>
+
+        <!-- Recent requests table -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Recent Requests</div>
+              <div class="card-subtitle">Latest 10 gatepass requests from students</div>
+            </div>
+            <a href="requests.html" class="btn btn-ghost btn-sm">View All →</a>
+          </div>
+
+          ${recent_requests.length === 0
+            ? `<div class="empty-state"><div class="empty-icon">📭</div><h3>No requests yet</h3></div>`
+            : `<div class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr><th>ID</th><th>Student</th><th>Dept</th><th>Date</th><th>Out</th><th>In</th><th>Status</th><th>Action</th></tr>
+                  </thead>
+                  <tbody>
+                    ${recent_requests.map(r => `
+                      <tr onclick="window.location='request-detail.html?id=${r.id}'">
+                        <td><span class="gp-id">GP-${String(r.id).padStart(4,'0')}</span></td>
+                        <td>${r.student_name || r.student_email}</td>
+                        <td style="color:var(--text-muted)">${r.student_department || '—'}</td>
+                        <td>${fmtDate(r.date)}</td>
+                        <td>${fmtTime(r.out_time)}</td>
+                        <td>${fmtTime(r.in_time)}</td>
+                        <td>${statusBadge(r.status)}</td>
+                        <td>
+                          <a href="request-detail.html?id=${r.id}" class="btn btn-ghost btn-sm"
+                             onclick="event.stopPropagation()">Review</a>
+                        </td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+               </div>`
+          }
+        </div>
+      `;
+    } catch (e) {
+      document.getElementById('page-body').innerHTML = `
+        <div class="card" style="text-align:center;padding:40px;">
+          <p style="color:var(--accent-red);">⚠️ ${axiosErr(e)}</p>
+          <button class="btn btn-primary" style="margin-top:16px;" onclick="loadDashboard()">Retry</button>
+        </div>`;
+    }
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

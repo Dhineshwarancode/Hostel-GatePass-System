@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Dashboard — SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <link rel="stylesheet" href="../assets/css/chatbot.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script src="../assets/js/chatbot.js"></script>
+<script>
+  guardRoute('STUDENT');
+  initPage('STUDENT', 'Dashboard', 'Welcome back!');
+
+  async function loadDashboard() {
+    const body = document.getElementById('page-body');
+    body.innerHTML = `<div class="loader"><div class="spinner"></div></div>`;
+
+    try {
+      const res = await StudentAPI.dashboard();
+      const { stats, recent_requests, profile } = res.data;
+
+      body.innerHTML = `
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon purple">📋</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.total}</div>
+              <div class="stat-label">Total Requests</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">✅</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.approved}</div>
+              <div class="stat-label">Approved</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">⏳</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.pending}</div>
+              <div class="stat-label">Pending</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon red">❌</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.rejected}</div>
+              <div class="stat-label">Rejected</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card mb-24" style="margin-bottom:24px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Quick Actions</div>
+              <div class="card-subtitle">What would you like to do today?</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <a href="create.html" class="btn btn-primary">➕ Request Gatepass</a>
+            <a href="history.html" class="btn btn-ghost">🗂️ View History</a>
+            <a href="complaints.html" class="btn btn-ghost">🛠️ Register Complaint</a>
+            <a href="profile.html" class="btn btn-ghost">👤 My Profile</a>
+          </div>
+        </div>
+
+        <!-- Recent Requests -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Recent Requests</div>
+              <div class="card-subtitle">Your last 5 gatepass requests</div>
+            </div>
+            <a href="history.html" class="btn btn-ghost btn-sm">View All →</a>
+          </div>
+
+          ${recent_requests.length === 0
+            ? `<div class="empty-state">
+                 <div class="empty-icon">🚪</div>
+                 <h3>No requests yet</h3>
+                 <p>Create your first gatepass request to get started.</p>
+               </div>`
+            : `<div class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Reason</th>
+                      <th>Date</th>
+                      <th>Out Time</th>
+                      <th>In Time</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${recent_requests.map(r => `
+                      <tr onclick="window.location='details.html?id=${r.id}'" style="cursor:pointer;">
+                        <td><span class="gp-id">GP-${String(r.id).padStart(4,'0')}</span></td>
+                        <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.reason}</td>
+                        <td>${fmtDate(r.date)}</td>
+                        <td>${fmtTime(r.out_time)}</td>
+                        <td>${fmtTime(r.in_time)}</td>
+                        <td>${statusBadge(r.status)}</td>
+                        <td><a href="details.html?id=${r.id}" class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">View</a></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+               </div>`
+          }
+        </div>
+      `;
+    } catch (e) {
+      document.getElementById('page-body').innerHTML = `
+        <div class="card" style="text-align:center;padding:40px;">
+          <p style="color:var(--accent-red);margin-bottom:16px;">⚠️ ${axiosErr(e)}</p>
+          <button class="btn btn-primary" onclick="loadDashboard()">Retry</button>
+        </div>`;
+    }
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

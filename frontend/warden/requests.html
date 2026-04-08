@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>All Requests — SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <link rel="stylesheet" href="../assets/css/chatbot.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script src="../assets/js/chatbot.js"></script>
+<script>
+  guardRoute('WARDEN');
+  initPage('WARDEN', 'Gatepass Requests', 'Review and manage all student requests');
+
+  const urlStatus = new URLSearchParams(window.location.search).get('status') || '';
+  let activeFilter = urlStatus.toUpperCase() || 'ALL';
+
+  document.getElementById('page-body').innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;align-items:center;justify-content:space-between;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="filterBar">
+        ${['ALL','PENDING','APPROVED','REJECTED'].map(f => `
+          <button class="btn btn-ghost btn-sm filter-btn ${f === activeFilter ? 'active-filter' : ''}"
+                  data-filter="${f}">
+            ${f==='ALL'?'📋 All':f==='PENDING'?'⏳ Pending':f==='APPROVED'?'✅ Approved':'❌ Rejected'}
+          </button>`).join('')}
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="loadRequests(activeFilter)" title="Refresh">🔄 Refresh</button>
+    </div>
+    <div id="tableArea"><div class="loader"><div class="spinner"></div></div></div>
+  `;
+
+  const style = document.createElement('style');
+  style.textContent = `.active-filter{background:rgba(124,58,237,.2)!important;color:var(--accent-purple-light)!important;border-color:rgba(124,58,237,.4)!important;}`;
+  document.head.appendChild(style);
+
+  async function loadRequests(filter = 'ALL') {
+    const area = document.getElementById('tableArea');
+    area.innerHTML = `<div class="loader"><div class="spinner"></div></div>`;
+    try {
+      const status = filter === 'ALL' ? null : filter;
+      const res  = await WardenAPI.allRequests(status);
+      const list = res.data;
+
+      if (list.length === 0) {
+        area.innerHTML = `<div class="card"><div class="empty-state"><div class="empty-icon">📭</div><h3>No ${filter==='ALL'?'':filter.toLowerCase()} requests</h3></div></div>`;
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">${list.length} Request${list.length!==1?'s':''}</div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Student</th><th>Dept</th><th>Date</th><th>Out</th><th>In</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                ${list.map(r => `
+                  <tr onclick="window.location='request-detail.html?id=${r.id}'">
+                    <td><span class="gp-id">GP-${String(r.id).padStart(4,'0')}</span></td>
+                    <td>
+                      <div style="font-weight:500;color:var(--text-primary);">${r.student_name}</div>
+                      <div style="font-size:11px;color:var(--text-muted);">${r.student_email}</div>
+                    </td>
+                    <td style="color:var(--text-muted);">${r.student_department||'—'}</td>
+                    <td>${fmtDate(r.date)}</td>
+                    <td>${fmtTime(r.out_time)}</td>
+                    <td>${fmtTime(r.in_time)}</td>
+                    <td>${statusBadge(r.status)}</td>
+                    <td>
+                      <div style="display:flex;gap:6px;" onclick="event.stopPropagation()">
+                        <a href="request-detail.html?id=${r.id}" class="btn btn-ghost btn-sm">View</a>
+                        ${r.status === 'PENDING' ? `
+                          <button class="btn btn-success btn-sm" onclick="quickApprove(${r.id})">✓</button>
+                          <button class="btn btn-danger btn-sm" onclick="quickReject(${r.id})">✕</button>
+                        ` : ''}
+                      </div>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    } catch (e) {
+      area.innerHTML = `<div class="card" style="text-align:center;padding:32px;"><p style="color:var(--accent-red);">⚠️ ${axiosErr(e)}</p></div>`;
+    }
+  }
+
+  async function quickApprove(id) {
+    if (!confirm('Approve this gatepass?')) return;
+    try {
+      await WardenAPI.approve(id, {});
+      Toast.success('Gatepass approved! QR code generated.');
+      loadRequests(activeFilter);
+    } catch (e) { Toast.error(axiosErr(e)); }
+  }
+
+  async function quickReject(id) {
+    const remarks = prompt('Rejection reason (optional):') ?? null;
+    if (remarks === null) return;
+    try {
+      await WardenAPI.reject(id, { remarks });
+      Toast.success('Gatepass rejected.');
+      loadRequests(activeFilter);
+    } catch (e) { Toast.error(axiosErr(e)); }
+  }
+
+  document.getElementById('filterBar').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active-filter'));
+    btn.classList.add('active-filter');
+    activeFilter = btn.dataset.filter;
+    loadRequests(activeFilter);
+  });
+
+  loadRequests(activeFilter);
+</script>
+</body>
+</html>

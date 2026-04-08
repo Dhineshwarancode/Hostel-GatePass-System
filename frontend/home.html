@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Hostel Gatepass System</title>
+  <link rel="stylesheet" href="assets/css/global.css" />
+  <link rel="stylesheet" href="assets/css/chatbot.css" />
+  <link rel="stylesheet" href="static/css/home.css" />
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body class="home-page">
+  <div id="toast-container"></div>
+  <header class="home-navbar">
+    <a href="home.html" class="home-brand" aria-label="Smart Hostel Gatepass System home">
+      <span class="home-brand-mark">🏫</span>
+      <span class="home-brand-text">Smart Hostel Gatepass System</span>
+    </a>
+    <div style="display:flex; align-items:center;">
+      <a href="login.html" class="btn btn-primary home-login-btn">Login</a>
+      <button class="theme-toggle" type="button" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero-section" id="top">
+      <div class="hero-carousel" id="hero-carousel" aria-label="Hostel highlights slideshow">
+        <div class="hero-slide active" style="background-image:url('static/images/hostel/p-1.webp')"></div>
+        <div class="hero-slide" style="background-image:url('static/images/hostel/p-2.webp')"></div>
+      </div>
+
+      <div class="hero-overlay"></div>
+
+      <div class="hero-content-shell">
+        <div class="hero-content glass-panel">
+          <span class="eyebrow">Digital Hostel Operations</span>
+          <h1>
+            <span class="title-main">Smart Hostel</span>
+            <span class="title-accent">Gatepass System</span>
+          </h1>
+          <p class="hero-subtitle">
+            Simplifying <span>hostel permissions</span> and student management
+          </p>
+          <p class="hero-description">
+            Run <strong>digital gatepass requests</strong>, QR-based entry and exit, complaint
+            tracking, and <strong>real-time warden approvals</strong> from one focused system built
+            for hostel workflows.
+          </p>
+
+          <div class="hero-points">
+            <span class="btn btn-ghost btn-sm">Digital gatepass requests</span>
+            <span class="btn btn-ghost btn-sm">QR-based entry and exit</span>
+            <span class="btn btn-ghost btn-sm">Complaint system</span>
+            <span class="btn btn-ghost btn-sm">Real-time approvals</span>
+          </div>
+
+          <div class="hero-actions">
+            <a href="login.html" class="btn btn-primary">Login</a>
+            <button type="button" class="btn btn-ghost" id="explore-btn">Explore Features</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="carousel-arrow carousel-arrow-left" id="prev-slide" type="button" aria-label="Previous slide">‹</button>
+      <button class="carousel-arrow carousel-arrow-right" id="next-slide" type="button" aria-label="Next slide">›</button>
+
+      <div class="carousel-dots" id="carousel-dots" aria-label="Slide navigation">
+        <button class="carousel-dot active" type="button" data-slide="0" aria-label="Go to slide 1"></button>
+        <button class="carousel-dot" type="button" data-slide="1" aria-label="Go to slide 2"></button>
+      </div>
+    </section>
+
+    <section class="features-section" id="features">
+      <div class="section-intro">
+        <span class="eyebrow">Core Features</span>
+        <h2>Everything the hostel team needs, without the paperwork</h2>
+        <p>
+          The platform keeps student movement, approvals, complaints, and notifications connected
+          in one secure flow.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card glass-panel">
+          <div class="feature-icon">📄</div>
+          <h3>Gatepass</h3>
+          <p>Students can raise digital requests instead of handling manual registers and paper slips.</p>
+        </article>
+        <article class="feature-card glass-panel">
+          <div class="feature-icon">📡</div>
+          <h3>QR Entry</h3>
+          <p>Security staff can verify approved passes quickly with QR-based entry and exit validation.</p>
+        </article>
+        <article class="feature-card glass-panel">
+          <div class="feature-icon">🛠️</div>
+          <h3>Complaints</h3>
+          <p>Students can register room or facility issues while wardens track and resolve them in one view.</p>
+        </article>
+        <article class="feature-card glass-panel">
+          <div class="feature-icon">🔔</div>
+          <h3>Notifications</h3>
+          <p>Approvals, rejections, and complaint updates can be pushed to students in real time.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/chatbot.js"></script>
+  <script src="static/js/home.js"></script>
+</body>
+</html>

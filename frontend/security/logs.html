@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Scan Logs — SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <link rel="stylesheet" href="../assets/css/chatbot.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script src="../assets/js/chatbot.js"></script>
+<script>
+  guardRoute('SECURITY');
+  initPage('SECURITY', 'Scan Logs', 'All QR scan verification history');
+
+  document.getElementById('page-body').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+      <div id="logStats" style="display:flex;gap:12px;flex-wrap:wrap;"></div>
+      <button class="btn btn-ghost btn-sm" onclick="loadLogs()">🔄 Refresh</button>
+    </div>
+    <div id="logsArea">
+      <div class="loader"><div class="spinner"></div></div>
+    </div>
+  `;
+
+  async function loadLogs() {
+    const area = document.getElementById('logsArea');
+    const statsEl = document.getElementById('logStats');
+    area.innerHTML = `<div class="loader"><div class="spinner"></div></div>`;
+
+    try {
+      const res  = await SecurityAPI.logs();
+      const logs = res.data;
+
+      const valid   = logs.filter(l => l.scan_result === 'VALID').length;
+      const invalid = logs.filter(l => l.scan_result === 'INVALID').length;
+      const expired = logs.filter(l => l.scan_result === 'EXPIRED').length;
+
+      statsEl.innerHTML = `
+        <div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2);
+                    border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--status-approved);">
+          ✅ Valid: ${valid}
+        </div>
+        <div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);
+                    border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--status-rejected);">
+          ❌ Invalid: ${invalid}
+        </div>
+        <div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);
+                    border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--status-pending);">
+          ⚠️ Expired: ${expired}
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--glass-border);
+                    border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--text-muted);">
+          Total: ${logs.length}
+        </div>
+      `;
+
+      if (logs.length === 0) {
+        area.innerHTML = `
+          <div class="card">
+            <div class="empty-state">
+              <div class="empty-icon">📋</div>
+              <h3>No scan logs yet</h3>
+              <p>Start scanning student QR codes to see records here.</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Scan History</div>
+            <div class="card-subtitle">Last 100 verification records</div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Gatepass ID</th>
+                  <th>Student</th>
+                  <th>Result</th>
+                  <th>Scanned At</th>
+                  <th>Verified By</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${logs.map((l, i) => `
+                  <tr>
+                    <td style="color:var(--text-muted);font-size:12px;">${i + 1}</td>
+                    <td><span class="gp-id">GP-${String(l.gatepass_id).padStart(4,'0')}</span></td>
+                    <td>
+                      <div style="font-weight:500;color:var(--text-primary);">${l.student_name}</div>
+                      <div style="font-size:11px;color:var(--text-muted);">${l.student_email}</div>
+                    </td>
+                    <td>${statusBadge(l.scan_result)}</td>
+                    <td style="font-size:12px;">
+                      ${new Date(l.scan_time).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })}
+                    </td>
+                    <td style="font-size:12px;color:var(--text-muted);">${l.verified_by}</td>
+                    <td style="font-size:12px;color:var(--text-muted);">${l.notes || '—'}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } catch (e) {
+      area.innerHTML = `
+        <div class="card" style="text-align:center;padding:40px;">
+          <p style="color:var(--accent-red);">⚠️ ${axiosErr(e)}</p>
+          <button class="btn btn-primary" style="margin-top:16px;" onclick="loadLogs()">Retry</button>
+        </div>`;
+    }
+  }
+
+  loadLogs();
+</script>
+</body>
+</html>

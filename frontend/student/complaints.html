@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Complaints - SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <link rel="stylesheet" href="../assets/css/chatbot.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+<div class="modal-overlay" id="details-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Complaint Details</div>
+      <button class="modal-close" type="button" onclick="closeDetails()">&times;</button>
+    </div>
+    <div id="details-content"></div>
+  </div>
+</div>
+
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script src="../assets/js/chatbot.js"></script>
+<script>
+  guardRoute('STUDENT');
+  initPage('STUDENT', 'Register Complaint', 'Submit and track hostel issues');
+
+  const STATUS_OPTIONS = ['PENDING', 'IN_PROGRESS', 'RESOLVED'];
+
+  async function loadPage() {
+    const body = document.getElementById('page-body');
+    body.innerHTML = `<div class="loader"><div class="spinner"></div></div>`;
+
+    try {
+      const res = await ComplaintAPI.list({ status: getStatusFilter() });
+      const complaints = res.data;
+
+      const stats = {
+        total: complaints.length,
+        pending: complaints.filter(c => c.status === 'PENDING').length,
+        inProgress: complaints.filter(c => c.status === 'IN_PROGRESS').length,
+        resolved: complaints.filter(c => c.status === 'RESOLVED').length,
+      };
+
+      body.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon purple">🛠️</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.total}</div>
+              <div class="stat-label">Total Complaints</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">⏳</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.pending}</div>
+              <div class="stat-label">Pending</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon cyan">🔧</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.inProgress}</div>
+              <div class="stat-label">In Progress</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">✅</div>
+            <div class="stat-info">
+              <div class="stat-value">${stats.resolved}</div>
+              <div class="stat-label">Resolved</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid" style="align-items:start;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">New Complaint</div>
+                <div class="card-subtitle">Tell the hostel team what needs attention</div>
+              </div>
+            </div>
+            <form id="complaint-form">
+              <div class="form-group">
+                <label class="form-label" for="category">Category</label>
+                <select id="category" class="form-control" required>
+                  <option value="">Select category</option>
+                  <option value="ELECTRICAL">Electrical</option>
+                  <option value="PLUMBING">Plumbing</option>
+                  <option value="MAINTENANCE">Maintenance</option>
+                  <option value="CLEANLINESS">Cleanliness</option>
+                  <option value="INTERNET">Internet</option>
+                  <option value="SECURITY">Security</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="title">Title</label>
+                <input id="title" class="form-control" maxlength="200" placeholder="Short issue title" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="description">Description</label>
+                <textarea id="description" class="form-control" placeholder="Describe the issue in detail" required></textarea>
+              </div>
+              <button class="btn btn-primary" type="submit" id="submit-btn">Submit Complaint</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">My Complaints</div>
+                <div class="card-subtitle">Latest complaints are shown first</div>
+              </div>
+            </div>
+            <div class="toolbar">
+              <div class="form-group">
+                <label class="form-label" for="status-filter">Filter By Status</label>
+                <select id="status-filter" class="form-control" onchange="loadPage()">
+                  <option value="">All statuses</option>
+                  ${STATUS_OPTIONS.map(status => `<option value="${status}" ${getStatusFilter() === status ? 'selected' : ''}>${titleCaseStatus(status)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            ${renderComplaintCards(complaints, false)}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('complaint-form').addEventListener('submit', submitComplaint);
+    } catch (e) {
+      body.innerHTML = `
+        <div class="card" style="text-align:center;padding:40px;">
+          <p style="color:var(--accent-red);margin-bottom:16px;">${axiosErr(e)}</p>
+          <button class="btn btn-primary" onclick="loadPage()">Retry</button>
+        </div>
+      `;
+    }
+  }
+
+  function getStatusFilter() {
+    return document.getElementById('status-filter')?.value || '';
+  }
+
+  function renderComplaintCards(complaints, canUpdate) {
+    if (!complaints.length) {
+      return `
+        <div class="empty-state">
+          <div class="empty-icon">🧾</div>
+          <h3>No complaints found</h3>
+          <p>Your submitted complaints will appear here.</p>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="complaint-grid">
+        ${complaints.map(complaint => `
+          <div class="complaint-card ${complaint.is_unresolved ? 'unresolved' : ''} ${complaint.is_new ? 'new-complaint' : ''}">
+            <div class="complaint-head">
+              <div>
+                <div class="complaint-title">${complaint.title}</div>
+                <div class="complaint-subtext">${complaint.category_label}</div>
+              </div>
+              ${statusBadge(complaint.status)}
+            </div>
+            <div class="complaint-meta">
+              <span>${fmtDate(complaint.created_at)}</span>
+              <span>${complaint.room_number || 'Room not set'}</span>
+            </div>
+            <div class="complaint-subtext">${complaint.description.slice(0, 110)}${complaint.description.length > 110 ? '...' : ''}</div>
+            <div class="complaint-actions">
+              <button class="btn btn-ghost btn-sm" type="button" onclick="viewComplaint(${complaint.id})">View Details</button>
+              ${canUpdate ? renderStatusControl(complaint) : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function renderStatusControl() {
+    return '';
+  }
+
+  async function submitComplaint(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+
+    try {
+      await ComplaintAPI.create({
+        category: document.getElementById('category').value,
+        title: document.getElementById('title').value.trim(),
+        description: document.getElementById('description').value.trim(),
+      });
+      Toast.success('Complaint registered successfully.');
+      e.target.reset();
+      loadPage();
+    } catch (err) {
+      Toast.error(axiosErr(err));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function viewComplaint(id) {
+    try {
+      const res = await ComplaintAPI.detail(id);
+      const complaint = res.data;
+      document.getElementById('details-content').innerHTML = `
+        <div class="detail-list">
+          <div class="detail-item">
+            <div class="detail-item-label">Category</div>
+            <div class="detail-item-value">${complaint.category_label}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-item-label">Status</div>
+            <div class="detail-item-value">${titleCaseStatus(complaint.status)}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-item-label">Date</div>
+            <div class="detail-item-value">${fmtDate(complaint.created_at)}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-item-label">Room</div>
+            <div class="detail-item-value">${complaint.room_number || 'Not available'}</div>
+          </div>
+        </div>
+        <div class="description-box">${complaint.description}</div>
+      `;
+      document.getElementById('details-modal').classList.add('open');
+    } catch (err) {
+      Toast.error(axiosErr(err));
+    }
+  }
+
+  function closeDetails() {
+    document.getElementById('details-modal').classList.remove('open');
+  }
+
+  loadPage();
+</script>
+</body>
+</html>

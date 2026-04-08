@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Security — SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script>
+  guardRoute('SECURITY');
+  initPage('SECURITY', 'Security Portal', 'Gate verification system');
+
+  document.getElementById('page-body').innerHTML = `
+    <div style="max-width:600px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <a href="scanner.html" style="text-decoration:none;">
+          <div class="card" style="text-align:center;padding:40px 24px;cursor:pointer;
+               border-color:rgba(124,58,237,.3);transition:var(--transition);"
+               onmouseenter="this.style.transform='translateY(-4px)'"
+               onmouseleave="this.style.transform='translateY(0)'">
+            <div style="font-size:48px;margin-bottom:16px;">📡</div>
+            <div style="font-family:var(--font-display);font-size:18px;font-weight:700;margin-bottom:8px;">
+              Scan QR Code
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);">
+              Verify student gatepasses at the gate
+            </p>
+          </div>
+        </a>
+        <a href="logs.html" style="text-decoration:none;">
+          <div class="card" style="text-align:center;padding:40px 24px;cursor:pointer;
+               transition:var(--transition);"
+               onmouseenter="this.style.transform='translateY(-4px)'"
+               onmouseleave="this.style.transform='translateY(0)'">
+            <div style="font-size:48px;margin-bottom:16px;">📋</div>
+            <div style="font-family:var(--font-display);font-size:18px;font-weight:700;margin-bottom:8px;">
+              Scan Logs
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);">
+              View all verification history
+            </p>
+          </div>
+        </a>
+      </div>
+    </div>
+  `;
+</script>
+</body>
+</html>

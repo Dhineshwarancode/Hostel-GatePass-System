@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Request Gatepass — SmartHostel</title>
+  <link rel="stylesheet" href="../assets/css/global.css"/>
+  <link rel="stylesheet" href="../assets/css/chatbot.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell"></div>
+<div id="toast-container"></div>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/utils.js"></script>
+<script src="../assets/js/sidebar.js"></script>
+<script src="../assets/js/chatbot.js"></script>
+<script>
+  guardRoute('STUDENT');
+  initPage('STUDENT', 'Request Gatepass', 'Submit a new gatepass request');
+
+  document.getElementById('page-body').innerHTML = `
+    <div style="max-width:640px;">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">New Gatepass Request</div>
+            <div class="card-subtitle">Fill in all details. Your warden will review and approve.</div>
+          </div>
+        </div>
+
+        <form id="gpForm">
+          <div class="form-group">
+            <label class="form-label">Reason for Going Out *</label>
+            <textarea class="form-control" id="reason" placeholder="E.g. Medical appointment, Family visit, Shopping…" required></textarea>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Date *</label>
+              <input class="form-control" type="date" id="date" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Emergency Contact *</label>
+              <input class="form-control" type="tel" id="emergency_contact" placeholder="10-digit mobile number" required maxlength="15"/>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Departure Time *</label>
+              <input class="form-control" type="time" id="out_time" required/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Expected Return Time *</label>
+              <input class="form-control" type="time" id="in_time" required/>
+            </div>
+          </div>
+
+          <!-- Info box -->
+          <div style="background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.2);
+                      border-radius:var(--border-radius-sm);padding:14px 16px;margin-bottom:20px;">
+            <p style="font-size:13px;color:var(--text-secondary);line-height:1.6;">
+              ℹ️ <strong>Note:</strong> Your request will be reviewed by the warden.
+              On approval, a QR code will be generated and sent to your email.
+              Present the QR code at the security gate.
+            </p>
+          </div>
+
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+              <span id="submitText">Submit Request</span>
+            </button>
+            <a href="history.html" class="btn btn-ghost">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+
+  // Set min date to today
+  document.getElementById('date').min = new Date().toISOString().split('T')[0];
+
+  document.getElementById('gpForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn  = document.getElementById('submitBtn');
+    const text = document.getElementById('submitText');
+    btn.disabled = true;
+    text.textContent = 'Submitting…';
+
+    const out_time = document.getElementById('out_time').value;
+    const in_time  = document.getElementById('in_time').value;
+
+    if (out_time >= in_time) {
+      Toast.error('Return time must be after departure time.');
+      btn.disabled = false;
+      text.textContent = 'Submit Request';
+      return;
+    }
+
+    try {
+      const res = await GatepassAPI.create({
+        reason:            document.getElementById('reason').value.trim(),
+        date:              document.getElementById('date').value,
+        out_time,
+        in_time,
+        emergency_contact: document.getElementById('emergency_contact').value.trim(),
+      });
+
+      Toast.success('Gatepass request submitted! Awaiting warden approval.');
+      setTimeout(() => { window.location.href = `details.html?id=${res.data.id}`; }, 1200);
+    } catch (err) {
+      Toast.error(axiosErr(err));
+      btn.disabled = false;
+      text.textContent = 'Submit Request';
+    }
+  });
+</script>
+</body>
+</html>
